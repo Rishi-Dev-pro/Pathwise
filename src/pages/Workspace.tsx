@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Bookmark, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Clock3, Code2, Lightbulb, ListChecks } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { course, levels } from '../data/course';
+import { course, learningOrder, levels } from '../data/course';
 import type { CodeVersion, Question } from '../data/questions/model';
 import { useProgress } from '../context/ProgressContext';
 import { LevelLabel, Missing, questionPath, StatusLabel } from '../components/ui';
@@ -48,15 +48,19 @@ function Exercise({ q }: { q: Question }) {
   const active = useRef<AbortController | undefined>(undefined);
   const [saveError, setSaveError] = useState('');
   const unit = course.units.find(u => u.id === q.unitId)!;
-  const index = course.questions.indexOf(q);
-  const previous = course.questions[index - 1];
-  const next = course.questions[index + 1];
+  const recommendedOrder = state?.recommendedOrder === true;
+  const learningLevel = recommendedOrder && state?.learningLevel === q.difficulty ? q.difficulty : undefined;
+  const orderedQuestions = recommendedOrder ? learningOrder : course.questions;
+  const sequence = learningLevel ? orderedQuestions.filter(item => item.difficulty === learningLevel) : orderedQuestions;
+  const index = sequence.indexOf(q);
+  const previous = sequence[index - 1];
+  const next = sequence[index + 1];
   const writing = q.answer.type === 'code';
   const failed = phase === 'failed';
   const canSave = writing ? phase === 'compiler-passed' && !compilerPhase : phase === 'passed';
   const manualSaved = record.solution ? record.solution.method === 'manual' : legacyOutcome === 'self-assessed';
   const returnTo = typeof state?.returnTo === 'string' && /^\/(?:practice|bookmarks)(?:\?|$)/.test(state.returnTo) ? state.returnTo : undefined;
-  const returnState = returnTo ? { returnTo } : undefined;
+  const returnState = returnTo || recommendedOrder ? { returnTo, learningLevel, recommendedOrder } : undefined;
   useEffect(() => visit(q), [q, visit]);
   useEffect(() => () => active.current?.abort(), []);
 
@@ -109,6 +113,7 @@ function Exercise({ q }: { q: Question }) {
     <div className="workspace-grid">
       <section className="card workspace-panel" aria-labelledby="problem-title"><div className="panel-heading"><Code2 size={20} /><h2 id="problem-title">Problem</h2></div>
         <p className="topic-line">{q.topic}</p><p>{q.description}</p>
+        {q.learningObjective !== 'Practise ' + q.topic + '.' && <p className="learning-goal"><strong>Learning goal</strong> {q.learningObjective}</p>}
         {(q.inputDescription || q.outputDescription) && <dl className="specs">{q.inputDescription && <><dt>Input</dt><dd>{q.inputDescription}</dd></>}{q.outputDescription && <><dt>Output</dt><dd>{q.outputDescription}</dd></>}</dl>}
         {q.promptCode && <CodeBlock code={q.promptCode} label="Exercise snippet" />}
         {q.examples.length > 0 && <div className="examples"><h3>Examples</h3>{q.examples.map((example, i) => <div className="example" key={i}>

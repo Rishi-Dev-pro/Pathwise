@@ -4,22 +4,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { course } from '../src/data/course.ts';
+import { codeTests } from '../src/data/questions/code-tests.ts';
 
 const compiler = process.argv[2] ?? 'cc';
 const driver = /^zig(?:\.exe)?$/i.test(basename(compiler)) ? ['cc'] : [];
 const directory = mkdtempSync(join(tmpdir(), 'c-studio-'));
 const clean = text => text.replace(/\r\n/g, '\n').replace(/\n$/, '');
-const outputFiles = {
-  'C-077': ['lab-log.txt', 'Lab complete\n'],
-  'C-081': ['roster.txt', '10 70\n12 92\n'],
-  'C-083': ['copy.bin', Buffer.from([0, 127, 128, 255, 10])],
-};
-const fileInput = {
-  'C-078': 'notes.txt', 'C-079': 'data.bin', 'C-082': 'notes.txt',
-  'C-083': 'source.bin', 'C-084': 'roster.txt', 'C-085': 'notes.txt',
-};
-function run(command, args, input) {
-  const result = spawnSync(command, args, { cwd: directory, encoding: 'utf8', input, timeout: 120000 });
+function run(command, args, input, cwd = directory) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', input, timeout: 120000 });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, result.stderr || result.stdout || command);
   return result.stdout;
@@ -52,19 +44,18 @@ try {
 
   let checked = 0;
   for (const q of course.questions) {
-    const cases = q.answer.type === 'output' ? [{ output: q.answer.expected }] : [...q.examples];
-    const outputFile = outputFiles[q.id];
-    if (outputFile && !cases.length) cases.push({ output: '' });
+    const cases = q.answer.type === 'code' ? codeTests(q) : q.answer.type === 'output' ? [{ output: q.answer.expected }] : q.examples;
     for (const example of cases) {
-      if (fileInput[q.id]) writeFileSync(join(directory, fileInput[q.id]), example.input ?? outputFile?.[1] ?? '');
-      const output = run(target, [String(q.number)], fileInput[q.id] ? undefined : example.input);
-      if (outputFile) {
-        const actual = readFileSync(join(directory, outputFile[0]));
-        if (typeof outputFile[1] === 'string') assert.equal(clean(actual.toString()), clean(outputFile[1]), q.id);
-        else assert.deepEqual(actual, outputFile[1], q.id);
-        assert.equal(output, '', q.id);
-      } else {
-        assert.equal(clean(output), example.output, q.id);
+      const fixture = example.files || example.expectedFiles ? mkdtempSync(join(directory, 'case-')) : directory;
+      for (const [name, value] of Object.entries(example.files ?? {})) {
+        writeFileSync(join(fixture, name), typeof value === 'string' ? value : Buffer.from(value));
+      }
+      const output = run(target, [String(q.number)], example.input, fixture);
+      assert.equal(clean(output), example.output, q.id);
+      for (const [name, expected] of Object.entries(example.expectedFiles ?? {})) {
+        const actual = readFileSync(join(fixture, name));
+        if (typeof expected === 'string') assert.equal(actual.toString().replace(/\r\n/g, '\n'), expected, q.id);
+        else assert.deepEqual(actual, Buffer.from(expected), q.id);
       }
       checked++;
     }

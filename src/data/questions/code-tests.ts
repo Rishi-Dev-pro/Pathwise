@@ -52,6 +52,7 @@ const fileTests: Record<string, CodeTestCase[]> = {
 
 const preserveSpacing = new Set(['C-029', 'C-039', 'C-047']);
 export function codeTests(question: Question): CodeTestCase[] {
+  if (question.cases) return question.cases;
   const files = fileTests[question.id];
   if (files) return files;
   const exactSpacing = preserveSpacing.has(question.id);

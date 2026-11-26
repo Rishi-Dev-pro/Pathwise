@@ -169,7 +169,16 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent-fill); 
 .search input, select, .answer-field input, textarea { width: 100%; border-radius: 8px; background: var(--paper); border: 1px solid var(--strong-border); color: var(--ink); padding: 9px 11px; }
 .search input { padding-left: 42px; height: 45px; }
 .search input::placeholder, textarea::placeholder { color: var(--muted); }
-.filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 9px; }
+.difficulty-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.difficulty-filters button[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); }
+.difficulty-filters button > span:last-child { color: var(--muted); font-weight: 600; }
+.difficulty-progress { display: block; }
+.difficulty-progress:hover { color: var(--accent-ink); }
+.difficulty-progress-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.difficulty-progress-grid .card { padding: 12px 14px; margin-top: 0; }
+.learning-goal { color: var(--muted); font-size: .85rem; margin-top: 9px; }
+.learning-goal strong { display: block; color: var(--ink); }
 .select-wrap { min-width: 0; position: relative; }
 .select-wrap select { appearance: none; padding-right: 31px; min-height: 41px; font-size: .84rem; text-overflow: ellipsis; }
 .select-wrap > svg { position: absolute; pointer-events: none; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
@@ -323,6 +332,7 @@ textarea { resize: vertical; min-height: 82px; }
   .section-heading .text-button { font-size: .77rem; text-align: right; }
   .workspace-grid, .progress-grid { grid-template-columns: 1fr; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .difficulty-progress-grid { grid-template-columns: 1fr; gap: 7px; }
   .question-link { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 7px; padding: 8px; }
   .question-title { grid-column: 2 / 4; grid-row: 1; }
   .question-link > .level { grid-column: 2; }

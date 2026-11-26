@@ -2,7 +2,7 @@
 
 Learn at your own pace. Grow with every problem.
 
-A browser-only SEC101 practice workspace for first-year BCA students. Its 85 original questions follow the supplied **Problem Solving using C with Lab** syllabus.
+A browser-only SEC101 practice workspace for first-year BCA students, with 165 questions across the five units of the **Problem Solving using C with Lab** syllabus.
 
 ## Run locally
 
@@ -25,6 +25,8 @@ Import this directory as a Vite project. Use `npm run build` and the `dist` outp
 
 ## How practice works
 
+The recommended order starts with output, variables, and expressions, then moves through conditions, loops, arrays, strings, functions, pointers, and files. The explorer is open to every level and supports filtering by difficulty, syllabus unit, topic, progress, and bookmarks.
+
 Drafts save as you type. Check Answer evaluates multiple choice, output predictions, and fill-in-the-blank exercises locally. For C programs, **Run Code** compiles and runs with the provided stdin. **Check Answer** builds the program and starts a fresh WASI instance for each required test. Save Answer updates progress after all tests pass for that exact draft. Earlier manually reviewed solutions remain in progress history.
 
 The two reference tabs use portable C99, and the browser compiler targets C17. In Dev-C++, save the source with a `.c` extension and compile in C mode. Legacy headers such as `conio.h` are unavailable in the browser.
@@ -41,4 +43,4 @@ File exercises start from an isolated fixture for each test. Run Code uses the f
 
 BrowserCC is MIT licensed. Its Clang/LLD and runtime builtins are distributed under the [LLVM license](https://github.com/llvm/llvm-project/blob/llvmorg-20.1.2/llvm/LICENSE.TXT). The [wasi-libc notices](https://github.com/WebAssembly/wasi-libc/blob/main/LICENSE) cover the C sysroot.
 
-Progress stays in the current browser. Settings provides JSON export and validated merge or replacement. Merge deduplicates submitted attempts, preserves bookmarked questions from either backup, and compares draft edits independently of other question activity. Existing version 1 backups and saved browser progress remain compatible. The course and its units live in `src/data/course.ts`. Exercises are split into five unit files and share the data model in `src/data/questions/model.ts`.
+Progress stays in the current browser. Settings provides JSON export and validated merge or replacement. Merge deduplicates submitted attempts, preserves bookmarked questions from either backup, and compares draft edits independently of other question activity. Existing version 1 backups and saved browser progress remain compatible. The course, difficulty levels, and learning order live in `src/data/course.ts`. Exercises are grouped by unit in `src/data/questions/` and share its `model.ts` data model.

@@ -1,3 +1,6 @@
+import type { CodeTestCase } from '../../features/compiler/types.ts';
+
+// Numeric values keep existing difficulty URLs working.
 export type Difficulty = 1 | 2 | 3;
 export type CodeVersion = 'standardC' | 'devCpp';
 export type Answer =
@@ -28,6 +31,7 @@ export interface Question {
   promptCode?: string;
   answer: Answer;
   examples: Example[];
+  cases?: CodeTestCase[];
   inputDescription?: string;
   outputDescription?: string;
 }

@@ -26,6 +26,7 @@ interface Exercise {
   input?: string;
   output?: string;
   examples?: Example[];
+  cases?: Question['cases'];
   objective?: string;
 }
 export function unitQuestions(unit: number, first: number, exercises: Exercise[]): Question[] {
@@ -52,6 +53,7 @@ export function unitQuestions(unit: number, first: number, exercises: Exercise[]
         notes: 'Save as a .c file and compile in C mode in Dev-C++. Both tabs use the same portable C99 source.',
       },
       examples: exercise.examples ?? [],
+      cases: exercise.cases,
       inputDescription: exercise.input,
       outputDescription: exercise.output,
     };

@@ -1,15 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { course } from '../src/data/course.ts';
+import { course, learningOrder, levels } from '../src/data/course.ts';
 import { codeTests } from '../src/data/questions/code-tests.ts';
 import { evaluate } from '../src/lib/evaluation.ts';
 import { emptyRecord, freshProgress, mergeProgress, parseProgress, statusFor, summarize } from '../src/lib/progress.ts';
 
-test('the SEC101 bank has the requested 85 exercises and difficulty distribution', () => {
-  const matrix = [[7, 6, 3], [5, 5, 4], [6, 6, 5], [8, 9, 6], [5, 6, 4]];
-  assert.equal(course.questions.length, 85);
-  assert.equal(new Set(course.questions.map(q => q.id)).size, 85);
-  assert.equal(new Set(course.questions.map(q => q.title)).size, 85);
+test('the SEC101 bank preserves 85 IDs and adds exactly 50 Easy, 20 Medium, and 10 Hard exercises', () => {
+  const matrix = [[29, 9, 1], [26, 11, 4], [11, 13, 8], [10, 15, 9], [6, 8, 5]];
+  assert.equal(course.questions.length, 165);
+  assert.equal(new Set(course.questions.map(q => q.id)).size, 165);
+  assert.equal(new Set(course.questions.map(q => q.title)).size, 165);
+  assert.equal(new Set(course.questions.map(q => q.description)).size, 165);
+  assert.deepEqual(course.questions.map(q => q.id), Array.from({ length: 165 }, (_, i) => 'C-' + String(i + 1).padStart(3, '0')));
+  const added = course.questions.slice(85);
+  assert.deepEqual([1, 2, 3].map(level => added.filter(q => q.difficulty === level).length), [50, 20, 10]);
+  assert.deepEqual([levels[1].title, levels[2].title, levels[3].title], ['Easy', 'Medium', 'Hard']);
+  assert.deepEqual(learningOrder.slice(0, 3).map(q => q.id), ['C-086', 'C-087', 'C-088']);
   for (const [index, unit] of course.units.entries()) {
     const questions = course.questions.filter(q => q.unitId === unit.id);
     assert.deepEqual([1, 2, 3].map(level => questions.filter(q => q.difficulty === level).length), matrix[index]);
@@ -22,6 +28,11 @@ test('the SEC101 bank has the requested 85 exercises and difficulty distribution
     if (q.answer.type === 'fill_blank') assert.ok(q.promptCode?.includes('___'), q.id);
     if (q.answer.type === 'code') assert.ok(codeTests(q).length && q.examples.length + Number(Boolean(q.outputDescription)), q.id);
   }
+  for (const q of added) {
+    assert.ok(q.learningObjective && q.inputDescription && q.outputDescription && q.examples.length, q.id);
+    assert.equal(q.codeVersions.standardC, q.codeVersions.devCpp, q.id);
+    if (q.answer.type === 'code') assert.ok(codeTests(q).length >= 3, q.id);
+  }
 });
 
 test('output checks preserve distinct lines and values', () => {
@@ -30,6 +41,30 @@ test('output checks preserve distinct lines and values', () => {
   assert.equal(evaluate(answer, '1 2 3'), false);
   assert.equal(evaluate(answer, '1 2\n\n3'), false);
   assert.equal(evaluate(answer, '1 2\n4'), false);
+});
+
+test('existing progress remains keyed to the same question even when its difficulty changes', () => {
+  const before = freshProgress();
+  const questionId = 'C-027';
+  const at = '2026-11-26T10:00:00.000Z';
+  before.theme = 'dark';
+  before.lastVisited = { questionId, unitId: 'unit-2', at };
+  before.questions[questionId] = {
+    ...emptyRecord, bookmarked: true, hintViewed: true, lastAnswer: 'saved answer', draft: 'current draft',
+    updatedAt: at, submittedAt: at, draftEditedAt: at,
+  };
+  before.activity.push(
+    { id: 'legacy-attempt', at, questionId, outcome: 'saved' },
+    { id: 'legacy-completion', at, questionId, outcome: 'self-assessed' },
+  );
+
+  const restored = parseProgress(JSON.stringify({ ...before, version: 1 }));
+  const original = course.questions.find(question => question.id === questionId);
+  assert.equal(original?.title, 'Prime or composite');
+  assert.equal(original?.difficulty, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored)), before);
+  assert.equal(statusFor(summarize(restored).get(questionId)), 'solved');
+  assert.equal(statusFor(summarize(restored).get('C-086')), 'not-started');
 });
 
 test('fill-in checks allow harmless formatting without merging C tokens', () => {

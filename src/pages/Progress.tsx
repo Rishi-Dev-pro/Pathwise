@@ -1,9 +1,8 @@
 import { Activity, Bookmark, CircleCheck, Lightbulb } from 'lucide-react';
-import { course, levels } from '../data/course';
-import { countsAsAttempt, statusFor } from '../lib/progress';
+import { course } from '../data/course';
+import { countsAsAttempt } from '../lib/progress';
 import { useProgress } from '../context/ProgressContext';
-import { Bar } from '../components/ui';
-import { RecentActivity, UnitPath } from './Dashboard';
+import { DifficultyProgress, RecentActivity, UnitPath } from './Dashboard';
 
 export function ProgressPage() {
   const { progress, summary } = useProgress();
@@ -45,11 +44,7 @@ export function ProgressPage() {
         <div className="timeline-labels"><span>27 days ago</span><span>Today</span></div>
       </section>
       <section className="card progress-panel"><h2>Difficulty breakdown</h2>
-        {([1, 2, 3] as const).map(level => {
-          const subset = questions.filter(q => q.difficulty === level);
-          const done = subset.filter(q => statusFor(summary.get(q.id)) === 'solved').length;
-          return <div className="level-progress" key={level}><div><strong>{levels[level].title}</strong><span>{done} / {subset.length}</span></div><Bar value={Math.round(done / subset.length * 100)} label={levels[level].title + ' completion'} /></div>;
-        })}
+        <DifficultyProgress />
       </section>
     </div>
     <section className="learning-section"><div className="section-heading"><h2>Unit progress</h2></div><UnitPath full /></section>
