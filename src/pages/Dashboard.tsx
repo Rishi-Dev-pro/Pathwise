@@ -46,7 +46,7 @@ export function Dashboard() {
   const reduce = useReducedMotion();
   const total = course.questions.length;
   const attempted = course.questions.filter(q => summary.has(q.id));
-  const correct = attempted.filter(q => (summary.get(q.id)?.correct ?? 0) > 0).length;
+  const correct = attempted.filter(q => summary.get(q.id)?.automaticallySolved).length;
   const complete = attempted.filter(q => statusFor(summary.get(q.id)) === 'solved').length;
   const percent = Math.round(complete / total * 100);
   const lastAttempt = attempted.flatMap(q => {
@@ -60,7 +60,7 @@ export function Dashboard() {
   const stats = [
     { label: 'Total questions', value: total, icon: BookOpen, detail: 'Across ' + course.units.length + ' syllabus units' },
     { label: 'Attempted', value: attempted.length, icon: ListChecks, detail: 'Questions you’ve tried' },
-    { label: 'Correct answers', value: correct, icon: CircleCheck, detail: 'Automatically checked' },
+    { label: 'Correct answers', value: correct, icon: CircleCheck, detail: 'Checked and saved' },
     { label: 'Completion', value: percent + '%', icon: Target, detail: complete + ' of ' + total + ' questions complete' },
   ];
   return <motion.div initial={reduce ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .2 }}>

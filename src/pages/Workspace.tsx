@@ -1,19 +1,23 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Bookmark, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Clock3, Code2, Lightbulb, ListChecks, Save } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, Bookmark, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Clock3, Code2, Lightbulb, ListChecks } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { course, levels } from '../data/course';
 import type { CodeVersion, Question } from '../data/questions/model';
 import { useProgress } from '../context/ProgressContext';
 import { LevelLabel, Missing, questionPath, StatusLabel } from '../components/ui';
 import { CodeBlock } from '../components/CodeBlock';
-import { emptyRecord, maxAnswerLength, statusFor, type Outcome } from '../lib/progress';
-import { evaluate } from '../lib/evaluation';
+import { emptyRecord, maxAnswerLength, statusFor } from '../lib/progress';
+import { codeTests } from '../data/questions/code-tests';
+import { runJob } from '../features/compiler/service';
+import { Console } from '../features/compiler/Console';
+import type { CompilerPhase, CompilerResult } from '../features/compiler/types';
 
-const feedback = {
-  correct: { icon: CircleCheck, title: 'Correct answer', detail: 'Your answer matches the expected result.' },
-  incorrect: { icon: CircleHelp, title: 'Try again', detail: 'Your answer doesn’t match yet. Try the hint or review the explanation.' },
-  saved: { icon: Save, title: 'Answer saved', detail: 'Use the self-check below to compare your draft with the reference.' },
-  'self-assessed': { icon: CircleCheck, title: 'Self-assessed as complete', detail: 'Your manual assessment is recorded in your progress.' },
+const Editor = lazy(() => import('../features/compiler/Editor'));
+const phaseText = { loading: 'Preparing your C environment…', compiling: 'C environment ready. Compiling…', running: 'Running program…', testing: 'Running test cases…' };
+const improvement = {
+  mcq: 'Review the prompt and choose another option.',
+  output: 'Recheck the values, their order, and the number of output lines.',
+  fill_blank: 'Check the C keyword, operator, or expression requested by the prompt.',
 };
 const modeLabels = { code: 'Code writing', mcq: 'Multiple choice', output: 'Output prediction', fill_blank: 'Fill in the blank' };
 
@@ -24,39 +28,72 @@ export function Workspace() {
 }
 
 function Exercise({ q }: { q: Question }) {
-  const { progress, summary, patchQuestion, visit, submit, storageError } = useProgress();
+  const { progress, summary, patchQuestion, visit, checkAnswer, checkCode, saveAnswer, storageError } = useProgress();
   const { state } = useLocation();
   const navigate = useNavigate();
   const record = progress.questions[q.id] ?? emptyRecord;
   const result = summary.get(q.id);
   const status = statusFor(result);
-  const lastOutcome = result?.last.outcome;
-  const visibleFeedback = lastOutcome && record.draft === record.lastAnswer ? feedback[lastOutcome] : undefined;
+  const check = record.check?.answer === record.draft ? record.check : undefined;
+  const legacyOutcome = result?.last.outcome;
+  const legacySaved = Boolean(record.lastAnswer && record.draft === record.lastAnswer && (legacyOutcome === 'correct' || legacyOutcome === 'self-assessed'));
+  const saved = record.solution?.answer === record.draft || legacySaved;
+  const phase = check?.state ?? (saved ? 'saved' : 'draft');
   const [hint, setHint] = useState(false);
   const [reference, setReference] = useState(false);
   const [explanation, setExplanation] = useState(false);
-  const [checked, setChecked] = useState<string[]>([]);
+  const [stdin, setStdin] = useState('');
+  const [consoleResult, setConsoleResult] = useState<CompilerResult>();
+  const [compilerPhase, setCompilerPhase] = useState<CompilerPhase>();
+  const active = useRef<AbortController | undefined>(undefined);
+  const [saveError, setSaveError] = useState('');
   const unit = course.units.find(u => u.id === q.unitId)!;
   const index = course.questions.indexOf(q);
   const previous = course.questions[index - 1];
   const next = course.questions[index + 1];
   const writing = q.answer.type === 'code';
-  const comparable = writing && Boolean(record.draft.trim() && lastOutcome) && record.draft === record.lastAnswer;
-  const submitted = Boolean(record.draft.trim()) && record.draft === record.lastAnswer && Boolean(lastOutcome);
+  const failed = phase === 'failed';
+  const canSave = writing ? phase === 'compiler-passed' && !compilerPhase : phase === 'passed';
+  const manualSaved = record.solution ? record.solution.method === 'manual' : legacyOutcome === 'self-assessed';
   const returnTo = typeof state?.returnTo === 'string' && /^\/(?:practice|bookmarks)(?:\?|$)/.test(state.returnTo) ? state.returnTo : undefined;
   const returnState = returnTo ? { returnTo } : undefined;
   useEffect(() => visit(q), [q, visit]);
+  useEffect(() => () => active.current?.abort(), []);
+
+  async function compile(checking: boolean) {
+    const source = record.draft;
+    if (!source.trim() || active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setConsoleResult(undefined);
+    setSaveError('');
+    const tests = codeTests(q);
+    const report = await runJob({
+      source, stdin, tests: checking ? tests : undefined, files: checking ? undefined : tests[0]?.files,
+    }, setCompilerPhase, controller.signal);
+    if (active.current !== controller) return;
+    active.current = undefined;
+    setCompilerPhase(undefined);
+    setConsoleResult(report);
+    if (checking) checkCode(q, source, record.draftEditedAt, report);
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!record.draft.trim() || (writing && submitted)) return;
-    const result = evaluate(q.answer, record.draft);
-    const outcome: Outcome = result === null ? 'saved' : result ? 'correct' : 'incorrect';
-    submit(q.id, record.draft, outcome);
+    if (!record.draft.trim()) return;
+    setSaveError('');
+    if (writing) void compile(true);
+    else checkAnswer(q, record.draft);
   }
   function setDraft(draft: string) {
+    if (writing) {
+      active.current?.abort();
+      active.current = undefined;
+      setCompilerPhase(undefined);
+      setConsoleResult(undefined);
+    }
     patchQuestion(q.id, { draft });
-    setChecked([]);
+    setSaveError('');
   }
   const version = record.selectedVersion;
   return <>
@@ -80,24 +117,36 @@ function Exercise({ q }: { q: Question }) {
         <div className="hint-block"><button className="text-button" aria-expanded={hint} aria-controls="hint-copy" onClick={() => { if (!hint) patchQuestion(q.id, { hintViewed: true }); setHint(!hint); }}><Lightbulb size={18} />{hint ? 'Hide hint' : 'Show hint'}</button><p hidden={!hint} id="hint-copy">{q.hint}</p></div>
       </section>
       <section className="card workspace-panel answer-panel" aria-labelledby="answer-title"><div className="panel-heading"><ListChecks size={20} /><h2 id="answer-title">Your answer</h2></div>
-        <div className="answer-mode">{modeLabels[q.answer.type]} <span>·</span> {writing ? 'Manual self-check' : 'Automatically checked'}</div>
+        <div className="answer-mode">{modeLabels[q.answer.type]} <span>·</span> {writing ? 'Browser C compiler' : 'Automatic validation'}</div>
         <form onSubmit={onSubmit} className="answer-form">
           {q.answer.type === 'mcq' ? <fieldset><legend className="sr-only">Choose one answer</legend>{q.answer.options.map(option => <label className={'option ' + (record.draft === option ? 'chosen' : '')} key={option}><input name="choice" type="radio" checked={record.draft === option} onChange={() => setDraft(option)} />{option}</label>)}</fieldset>
             : q.answer.type === 'fill_blank' ? <label className="answer-field">Enter the missing part<input value={record.draft} onChange={e => setDraft(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="none" maxLength={2000} /></label>
-            : <label className="answer-field">{writing ? 'C code draft' : 'Enter the expected output'}<textarea rows={writing ? 9 : 4} value={record.draft} onChange={e => setDraft(e.target.value)} spellCheck={false} autoCorrect="off" autoCapitalize="none" wrap={writing ? 'off' : 'soft'} maxLength={maxAnswerLength} aria-describedby={writing ? 'draft-status' : undefined} placeholder={writing ? '#include <stdio.h>' : 'Enter one line per output line'} /></label>}
-          {writing && <small className="muted" id="draft-status">{storageError ? 'Draft is held in this session. Export from Settings to keep it.' : 'Drafts save as you type. Save an answer to start the manual self-check.'}</small>}
-          <button className="button primary" disabled={!record.draft.trim() || (writing && submitted)} type="submit">{writing ? 'Save answer' : 'Check answer'}</button>
+            : writing ? <Suspense fallback={<p className="muted">Loading editor…</p>}><Editor value={record.draft} onChange={setDraft} limit={maxAnswerLength} /></Suspense>
+            : <label className="answer-field">Enter the expected output<textarea rows={4} value={record.draft} onChange={e => setDraft(e.target.value)} spellCheck={false} autoCorrect="off" autoCapitalize="none" maxLength={maxAnswerLength} placeholder="Enter one line per output line" /></label>}
+          <small className="muted" id="draft-status">{storageError ? 'Draft held in this session.' : record.draft ? 'Draft saved' : 'Drafts save automatically.'}</small>
+          <div className="execution-controls">
+            {writing && <button className="button secondary" disabled={!record.draft.trim() || Boolean(compilerPhase)} type="button" onClick={() => void compile(false)}>Run Code</button>}
+            <button className="button primary" disabled={!record.draft.trim() || Boolean(compilerPhase)} type="submit">Check Answer</button>
+            {compilerPhase && <button className="button secondary" type="button" onClick={() => active.current?.abort()}>Stop</button>}
+          </div>
+          {writing && <label className="answer-field stdin-field">Program Input (stdin)<small className="muted">Enter values your program reads with scanf or similar functions.</small><textarea rows={2} value={stdin} onChange={event => setStdin(event.target.value)} spellCheck={false} maxLength={8192} /></label>}
         </form>
-        {visibleFeedback && lastOutcome && <div className={'feedback ' + lastOutcome} role="status"><visibleFeedback.icon size={20} /><div><strong>{lastOutcome === 'saved' && storageError ? 'Answer held in this session' : visibleFeedback.title}</strong><p>{visibleFeedback.detail}</p></div></div>}
-        {q.answer.type === 'code' && comparable && <fieldset className="self-check"><legend>Self-check</legend>{q.answer.checks.map(check => <label key={check}><input type="checkbox" checked={checked.includes(check)} onChange={e => setChecked(e.target.checked ? [...checked, check] : checked.filter(item => item !== check))} />{check}</label>)}
-          <button className="button secondary" type="button" disabled={checked.length !== q.answer.checks.length || lastOutcome === 'self-assessed'} onClick={() => submit(q.id, record.draft, 'self-assessed')}>Mark self-assessed complete</button>
-        </fieldset>}
+        {compilerPhase && <p className="notice" role="status">{phaseText[compilerPhase]}</p>}
+        {writing && <Console result={consoleResult} />}
+        {failed && <div className="feedback incorrect" role="status"><CircleHelp size={20} /><div><strong>{writing ? 'Not quite — try again.' : 'Try again'}</strong><p>{q.answer.type === 'code' ? 'Review the console, edit your code, and check it again.' : improvement[q.answer.type]}</p></div></div>}
+        {canSave && check && <div className="feedback" role="status"><CircleCheck size={20} /><div><strong>{writing ? 'Excellent! All tests passed.' : 'Excellent! Your answer meets the requirements.'}</strong><p>Save this checked answer to mark the question solved.</p></div></div>}
+        {canSave && check && <button className="button secondary" type="button" onClick={() => {
+          if (!saveAnswer(q, check)) setSaveError('This answer could not be saved. Check the current draft again or resolve any browser storage warning.');
+        }}>Save Answer</button>}
+        {saveError && <p className="notice warning" role="status">{saveError}</p>}
+        {phase === 'saved' && <div className="feedback" role="status"><CircleCheck size={20} /><strong>{manualSaved ? 'Answer saved after manual review' : 'Answer saved'}</strong></div>}
+        {record.solution && record.solution.answer !== record.draft && <details className="reference"><summary>View saved {record.solution.method === 'manual' ? 'manually reviewed ' : ''}answer</summary><CodeBlock code={record.solution.answer} label="Saved answer" copy /></details>}
         <div className="reference">
           <div className="reference-title"><h3>Reference code</h3><button type="button" className="text-button" disabled={!result} aria-expanded={reference && Boolean(result)} aria-controls="reference-code" onClick={() => setReference(!reference)}>{reference ? 'Hide code' : 'Reveal code'}</button></div>
           <div className="segmented" role="group" aria-label="Code version">
             {(Object.keys(course.versions) as CodeVersion[]).map(key => <button key={key} type="button" aria-pressed={version === key} onClick={() => patchQuestion(q.id, { selectedVersion: key })}>{course.versions[key]}</button>)}
           </div>
-          <div id="reference-code">{reference && result ? <><CodeBlock key={version} code={q.codeVersions[version]} label={course.versions[version]} copy /><p className="muted">{q.codeVersions.notes}</p></> : <p className="muted">{result ? 'Reveal the selected reference when you’re ready to compare.' : 'Submit an attempt to unlock the reference.'}</p>}</div>
+          <div id="reference-code">{reference && result ? <><CodeBlock key={version} code={q.codeVersions[version]} label={course.versions[version]} copy /><p className="muted">{q.codeVersions.notes}</p>{writing && <p className="muted">The browser compiler targets portable C17. Legacy headers such as <code>conio.h</code> are unavailable.</p>}</> : <p className="muted">{result ? 'Reveal the selected reference when you’re ready to compare.' : 'Submit an attempt to unlock the reference.'}</p>}</div>
         </div>
       </section>
     </div>

@@ -63,7 +63,7 @@ export function Settings() {
         <label className="option"><input type="radio" name="import-mode" checked={mode === 'replace'} onChange={() => setMode('replace')} /><span><strong>Replace progress</strong><small>Overwrite this browser’s data with the selected backup.</small></span></label>
       </fieldset>
       <div className="dialog-actions"><button className="button secondary" onClick={() => setBackup(undefined)}>Cancel</button><button className={mode === 'replace' ? 'button danger' : 'button primary'} onClick={() => {
-        const saved = update(value => mode === 'merge' ? mergeProgress(value, backup.value) : backup.value, true);
+        const saved = update(value => mode === 'merge' ? mergeProgress(value, backup.value) : backup.value, 'replace');
         setBackup(undefined);
         setMessage(saved
           ? { text: mode === 'merge' ? 'Backup merged.' : 'Progress replaced from backup.' }
@@ -71,7 +71,7 @@ export function Settings() {
       }}>{mode === 'merge' ? 'Merge backup' : 'Replace with backup'}</button></div>
     </Dialog>}
     {reset && <Dialog title="Reset all practice progress?" onClose={() => setReset(false)}><p>Answers, drafts, bookmarks, and practice history will be cleared. An exported backup can restore them later.</p><div className="dialog-actions"><button className="button secondary" onClick={() => setReset(false)}>Cancel</button><button className="button danger" onClick={() => {
-      const saved = update(value => ({ ...freshProgress(), theme: value.theme }), true);
+      const saved = update(value => ({ ...freshProgress(), theme: value.theme }), 'replace');
       setReset(false);
       setMessage(saved ? { text: 'Practice progress reset.' } : { text: 'Reset could not be saved. Your current progress is still available.', error: true });
     }}>Reset progress</button></div></Dialog>}

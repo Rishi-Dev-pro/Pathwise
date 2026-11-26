@@ -10,7 +10,7 @@
       let theme = 'system';
       try {
         const saved = JSON.parse(localStorage.getItem('practice-studio.progress') || 'null');
-        if (saved?.version === 1 && ['dark', 'light'].includes(saved.theme)) theme = saved.theme;
+        if ([1, 2].includes(saved?.version) && ['dark', 'light'].includes(saved.theme)) theme = saved.theme;
       } catch {}
       const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';

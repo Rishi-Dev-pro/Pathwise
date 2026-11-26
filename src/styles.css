@@ -232,12 +232,23 @@ textarea { resize: vertical; min-height: 82px; }
 .option small { display: block; }
 .feedback, .notice { display: flex; gap: 8px; align-items: flex-start; background: var(--soft); color: var(--accent-ink); border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: .88rem; }
 .feedback svg { flex-shrink: 0; }
+.execution-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.c-editor { width: 100%; min-width: 0; border: 1px solid var(--strong-border); border-radius: 8px; overflow: hidden; }
+.c-editor .cm-editor { color: #dbe8de; background: #162820; font: 1rem/1.6 var(--mono); }
+.c-editor .cm-content { min-height: 210px; padding-block: 8px; caret-color: #dbe8de; }
+.c-editor .cm-scroller { max-height: 440px; }
+.c-editor .cm-gutters { background: #20352b; color: #bad0c1; border-right-color: #355145; }
+.c-editor .cm-activeLine, .c-editor .cm-activeLineGutter { background: #294035; }
+.stdin-field { margin-top: 5px; }
+.compile-console { margin: 12px 0; }
+.console-status { font-size: .86rem; font-weight: 700; margin-top: 8px; }
+.console-pane { margin-top: 6px; background: #162820; color: #dbe8de; border-radius: 8px; padding: 10px 12px; font: .84rem/1.5 var(--mono); overflow: auto; max-height: 320px; }
+.console-pane pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+.console-pane h3 { color: inherit; font-size: .85rem; margin-top: 7px; }
+.console-pane li { margin-top: 7px; }
 .feedback.incorrect, .notice.warning { background: var(--amber-bg); color: var(--amber); }
 .notice { display: block; }
 .notice a { text-decoration: underline; }
-.self-check { margin-top: 11px; padding: 8px 11px 11px; border: 1px solid var(--border); border-radius: 8px; }
-.self-check legend { font-weight: 720; font-size: .9rem; padding-inline: 5px; }
-.self-check label { display: flex; align-items: baseline; gap: 7px; font-size: .86rem; margin-bottom: 6px; }
 .reference { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
 .reference .muted { margin-top: 6px; font-size: .81rem; }
 .segmented { display: flex; gap: 3px; margin-top: 8px; width: fit-content; max-width: 100%; padding: 3px; border: 1px solid var(--border); background: var(--hover); border-radius: 8px; }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { course } from '../src/data/course.ts';
+import { codeTests } from '../src/data/questions/code-tests.ts';
 import { evaluate } from '../src/lib/evaluation.ts';
 import { emptyRecord, freshProgress, mergeProgress, parseProgress, statusFor, summarize } from '../src/lib/progress.ts';
 
@@ -19,7 +20,7 @@ test('the SEC101 bank has the requested 85 exercises and difficulty distribution
     if (q.answer.type === 'mcq') assert.equal(q.answer.options.filter(option => evaluate(q.answer, option)).length, 1, q.id);
     if (q.answer.type === 'output') assert.ok(q.promptCode, q.id);
     if (q.answer.type === 'fill_blank') assert.ok(q.promptCode?.includes('___'), q.id);
-    if (q.answer.type === 'code') assert.ok(q.answer.checks.length && q.examples.length + Number(Boolean(q.outputDescription)), q.id);
+    if (q.answer.type === 'code') assert.ok(codeTests(q).length && q.examples.length + Number(Boolean(q.outputDescription)), q.id);
   }
 });
 
@@ -34,7 +35,7 @@ test('output checks preserve distinct lines and values', () => {
 test('fill-in checks allow harmless formatting without merging C tokens', () => {
   assert.equal(evaluate({ type: 'fill_blank', accepted: ['free(value)'] }, 'free ( value );'), true);
   assert.equal(evaluate({ type: 'fill_blank', accepted: ['a <= b'] }, 'a < = b'), false);
-  assert.equal(evaluate({ type: 'code', checks: ['read the input'] }, 'some code'), null);
+  assert.equal(evaluate({ type: 'code' }, 'some code'), null);
 });
 
 test('backup validation and merge preserve drafts, bookmarks, and activity across imports', () => {
@@ -45,7 +46,9 @@ test('backup validation and merge preserve drafts, bookmarks, and activity acros
   second.questions['C-001'] = { ...emptyRecord, explanationViewed: true, draft: 'newer draft', updatedAt: '2026-11-26T11:00:00.000Z' };
   first.activity.push({ id: 'a', at, questionId: 'C-001', outcome: 'saved' });
   second.activity.push(first.activity[0], { id: 'b', at, questionId: 'C-001', outcome: 'self-assessed' });
-  const merged = mergeProgress(first, parseProgress(JSON.stringify(second)));
+  const legacy = parseProgress(JSON.stringify({ ...second, version: 1 }));
+  assert.equal(legacy.version, 2);
+  const merged = mergeProgress(first, legacy);
   assert.equal(merged.questions['C-001'].draft, 'newer draft');
   assert.equal(merged.questions['C-001'].bookmarked, true);
   assert.equal(merged.questions['C-001'].explanationViewed, true);
@@ -53,7 +56,7 @@ test('backup validation and merge preserve drafts, bookmarks, and activity acros
   assert.equal(summarize(merged).get('C-001')?.attempts, 1);
   assert.equal(statusFor(summarize(merged).get('C-001')), 'solved');
   assert.throws(() => parseProgress('{'));
-  assert.throws(() => parseProgress(JSON.stringify({ ...first, version: 2 })));
+  assert.throws(() => parseProgress(JSON.stringify({ ...first, version: 3 })));
   assert.throws(() => parseProgress(JSON.stringify({ ...first, questions: { 'C-001': null } })));
 });
 

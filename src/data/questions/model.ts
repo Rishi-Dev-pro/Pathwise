@@ -4,7 +4,7 @@ export type Answer =
   | { type: 'mcq'; options: string[]; correct: string }
   | { type: 'output'; expected: string }
   | { type: 'fill_blank'; accepted: string[] }
-  | { type: 'code'; checks: string[] };
+  | { type: 'code' };
 
 export interface Example {
   input?: string;

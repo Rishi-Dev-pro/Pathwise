@@ -1,4 +1,4 @@
-import { blank, code, mcq, output, program, unitQuestions } from "./author.ts";
+import { blank, mcq, output, program, unitQuestions } from "./author.ts";
 
 export const unit4 = unitQuestions(4, 48, [
   {
@@ -110,7 +110,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "C passes each pointer by value, but those pointer values designate the caller’s objects. Store the first pointed-to value, copy the second to the first, then restore the saved value to the second.",
     mistake: "Swapping local pointer variables instead of their pointed-to values.",
     source: program("int a, b;\nif (scanf(\"%d%d\", &a, &b) != 2) return 1;\nswap(&a, &b);\nprintf(\"%d %d\\n\", a, b);", "void swap(int *a, int *b)\n{\n    int saved = *a;\n    *a = *b;\n    *b = saved;\n}"),
-    answer: code("Observe the caller values after swap", "Check equal values"),
+    answer: { type: "code" },
     input: "Two integers.",
     output: "The values in reverse order.",
     examples: [{"input":"4 -1","output":"-1 4"}],
@@ -135,7 +135,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "The function multiplies integers from 2 through n and returns the product to main. Use long and %ld for a result that fits even where int is only 16 bits.",
     mistake: "Initializing the product to zero.",
     source: program("int n;\nif (scanf(\"%d\", &n) != 1 || n < 0 || n > 10) return 1;\nprintf(\"%ld\\n\", factorial(n));", "long factorial(int n)\n{\n    long product = 1;\n    int i;\n    for (i = 2; i <= n; i++) product *= i;\n    return product;\n}"),
-    answer: code("Check 0 factorial", "Check 5 factorial"),
+    answer: { type: "code" },
     input: "One integer between 0 and 10.",
     output: "Its factorial.",
     examples: [{"input":"5","output":"120"},{"input":"0","output":"1"}],
@@ -206,7 +206,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "For a positive n, combine n % 10 with the sum of the digits of n / 10. Each call reduces the number. Zero ends the recursion with sum zero.",
     mistake: "Recursing on the unchanged input.",
     source: program("long n;\nif (scanf(\"%ld\", &n) != 1 || n < 0 || n > 999999) return 1;\nprintf(\"%d\\n\", digit_sum(n));", "int digit_sum(long n)\n{\n    if (n == 0) return 0;\n    return (int)(n % 10) + digit_sum(n / 10);\n}"),
-    answer: code("Check zero and an input containing zeros", "Ensure recursive calls use a smaller number"),
+    answer: { type: "code" },
     input: "One nonnegative integer.",
     output: "Sum of its decimal digits.",
     examples: [{"input":"2047","output":"13"},{"input":"0","output":"0"}],
@@ -220,7 +220,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "Set right to the character immediately before the terminator. Swap through left and right and move them inward. Stop when they meet or cross. Both pointers stay within the same array.",
     mistake: "Swapping the null terminator into the middle of the word.",
     source: program("char word[41], *left, *right;\nif (scanf(\"%40s\", word) != 1) return 1;\nleft = word;\nright = word + strlen(word) - 1;\nwhile (left < right) {\n    char saved = *left;\n    *left++ = *right;\n    *right-- = saved;\n}\nputs(word);", "", "#include <stdio.h>\n#include <string.h>"),
-    answer: code("Check odd and even lengths", "Verify the terminator stays in place"),
+    answer: { type: "code" },
     input: "One word with at least one letter.",
     output: "The reversed word.",
     examples: [{"input":"studio","output":"oiduts"}],
@@ -234,7 +234,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "Allocate count × sizeof *scores bytes. Read into valid indexes and compute the maximum, returning after freeing if any read fails. Free the same pointer after using the results.",
     mistake: "Multiplying by sizeof scores, the pointer size.",
     source: program("int n, i, best = 0, *scores;\nif (scanf(\"%d\", &n) != 1 || n < 1 || n > 50) return 1;\nscores = malloc((size_t)n * sizeof *scores);\nif (scores == NULL) return 1;\nfor (i = 0; i < n; i++) {\n    if (scanf(\"%d\", &scores[i]) != 1) { free(scores); return 1; }\n    if (scores[i] > best) best = scores[i];\n}\nprintf(\"%d\\n\", best);\nfree(scores);", "", "#include <stdio.h>\n#include <stdlib.h>"),
-    answer: code("Check malloc before writing", "Free storage on success and input failure"),
+    answer: { type: "code" },
     input: "Count followed by that many scores.",
     output: "The maximum score.",
     examples: [{"input":"4 36 92 80 51","output":"92"}],
@@ -248,7 +248,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "On success realloc preserves the existing elements and may move the block. Use only the result pointer after success. On failure the original remains valid and should be freed before returning.",
     mistake: "Overwriting the only pointer with a failed realloc result.",
     source: program("int *a = malloc(2 * sizeof *a);\nint *grown;\nif (a == NULL) return 1;\na[0] = 20; a[1] = 21;\ngrown = realloc(a, 3 * sizeof *a);\nif (grown == NULL) { free(a); return 1; }\na = grown;\na[2] = 22;\nprintf(\"%d %d %d\\n\", a[0], a[1], a[2]);\nfree(a);", "", "#include <stdio.h>\n#include <stdlib.h>"),
-    answer: code("Preserve both old values", "Keep the old pointer available on allocation failure"),
+    answer: { type: "code" },
     examples: [{"output":"20 21 22"}],
   },
   {
@@ -260,7 +260,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "calloc takes the element count and the element size separately. Validate each digit before using it as an index. Increment the corresponding counter and then scan all ten counters in order.",
     mistake: "Indexing directly with an unchecked input digit.",
     source: program("int n, i, digit, *counts;\nif (scanf(\"%d\", &n) != 1 || n < 0 || n > 40) return 1;\ncounts = calloc(10, sizeof *counts);\nif (counts == NULL) return 1;\nfor (i = 0; i < n; i++) {\n    if (scanf(\"%d\", &digit) != 1 || digit < 0 || digit > 9) { free(counts); return 1; }\n    counts[digit]++;\n}\nfor (i = 0; i < 10; i++) if (counts[i]) printf(\"%d %d\\n\", i, counts[i]);\nfree(counts);", "", "#include <stdio.h>\n#include <stdlib.h>"),
-    answer: code("Check repeated digits", "Check zero observations and invalid digits"),
+    answer: { type: "code" },
     input: "Count followed by that many digits.",
     output: "Digit and count on each line in ascending digit order.",
     examples: [{"input":"5 8 3 8 2 3","output":"2 1\n3 2\n8 2"}],
@@ -274,7 +274,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "The search visits each record and compares the ID. Returning &records[i] lets main read the score without copying the struct. The array belongs to main, so the pointer remains valid while main uses it.",
     mistake: "Returning the address of a local temporary record from the search function.",
     source: program("struct Result records[] = {{10, 70}, {12, 92}, {17, 83}};\nconst struct Result *match;\nint id;\nif (scanf(\"%d\", &id) != 1) return 1;\nmatch = find(records, 3, id);\nif (match != NULL) printf(\"%d\\n\", match->score);\nelse puts(\"Missing\");", "struct Result { int id; int score; };\n\nconst struct Result *find(const struct Result records[], int count, int id)\n{\n    int i;\n    for (i = 0; i < count; i++) if (records[i].id == id) return &records[i];\n    return NULL;\n}"),
-    answer: code("Check the first and last records", "Check an ID that is absent"),
+    answer: { type: "code" },
     input: "One record ID.",
     output: "Its score or Missing.",
     examples: [{"input":"12","output":"92"},{"input":"11","output":"Missing"}],

@@ -1,6 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { emptyRecord, freshProgress, parseProgress, storageKey, summarize, type Outcome, type Progress, type RecordProgress } from '../lib/progress';
+import { emptyRecord, freshProgress, parseProgress, storageKey, summarize, type AnswerCheck, type Progress, type RecordProgress } from '../lib/progress';
+import { checkDraft, recordCompilerCheck, saveSolution } from '../lib/submission';
+import type { CompilerResult } from '../features/compiler/types';
 import type { Question } from '../data/questions/model';
+
+function activityEvent() {
+  const at = new Date().toISOString();
+  return { id: crypto.randomUUID?.() ?? at + '-' + Math.random().toString(36).slice(2), at };
+}
 
 function useProgressState() {
   const [initial] = useState(() => {
@@ -23,7 +30,7 @@ function useProgressState() {
   const lastRaw = useRef(initial.raw);
   const unsaved = useRef(false);
 
-  const update = useCallback((recipe: (value: Progress) => Progress, requirePersistence = false) => {
+  const update = useCallback((recipe: (value: Progress) => Progress, mode: 'draft' | 'save' | 'replace' = 'draft') => {
     let base = current.current;
     if (!unsaved.current && !protectBackup.current) {
       try {
@@ -39,10 +46,11 @@ function useProgressState() {
       } catch { /* The write below reports unavailable browser storage. */ }
     }
     const next = recipe(base);
-    if (next === current.current && !unsaved.current && !requirePersistence) return true;
+    if (mode === 'save' && next === base) return false;
+    if (next === current.current && !unsaved.current && mode === 'draft') return true;
     let saved = false;
     try {
-      if (!protectBackup.current || requirePersistence) {
+      if (!protectBackup.current || mode === 'replace') {
         const raw = JSON.stringify(next);
         localStorage.setItem(storageKey, raw);
         lastRaw.current = raw;
@@ -53,7 +61,7 @@ function useProgressState() {
     } catch {
       setStorageError('This browser could not save progress. Export a backup before closing the page.');
     }
-    if (requirePersistence && !saved) return false;
+    if (mode !== 'draft' && !saved) return false;
     current.current = next;
     unsaved.current = !saved;
     setProgress(next);
@@ -81,14 +89,14 @@ function useProgressState() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const patchQuestion = useCallback((id: string, patch: Partial<RecordProgress>) => {
+  const patchQuestion = useCallback((id: string, patch: Partial<Pick<RecordProgress, 'draft' | 'selectedVersion' | 'hintViewed' | 'explanationViewed' | 'bookmarked'>>) => {
     update(value => {
       const previous = value.questions[id] ?? emptyRecord;
       const updatedAt = new Date().toISOString();
-      const draftEditedAt = patch.draft !== undefined && previous.draft !== patch.draft
-        ? updatedAt : previous.draftEditedAt ?? (previous.draft ? previous.updatedAt : '');
+      const changed = patch.draft !== undefined && previous.draft !== patch.draft;
+      const draftEditedAt = changed ? updatedAt : previous.draftEditedAt ?? (previous.draft ? previous.updatedAt : '');
       const submittedAt = previous.submittedAt ?? (previous.lastAnswer ? previous.updatedAt : undefined);
-      return { ...value, questions: { ...value.questions, [id]: { ...previous, ...patch, updatedAt, draftEditedAt, submittedAt } } };
+      return { ...value, questions: { ...value.questions, [id]: { ...previous, ...patch, updatedAt, draftEditedAt, submittedAt, check: changed ? undefined : previous.check } } };
     });
   }, [update]);
 
@@ -98,19 +106,12 @@ function useProgressState() {
     }));
   }, [update]);
 
-  const submit = (id: string, answer: string, outcome: Outcome) => {
-    const at = new Date().toISOString();
-    const event = { id: crypto.randomUUID?.() ?? at + '-' + Math.random().toString(36).slice(2), questionId: id, at, outcome };
-    update(value => ({
-      ...value, activity: [...value.activity, event],
-      questions: { ...value.questions, [id]: {
-        ...emptyRecord, ...value.questions[id], draft: answer, lastAnswer: answer, updatedAt: at,
-        draftEditedAt: value.questions[id]?.draftEditedAt || at, submittedAt: at,
-      } },
-    }));
-  };
+  const checkAnswer = (question: Question, answer: string) => update(value => checkDraft(value, question, answer, activityEvent()));
+  const checkCode = (question: Question, source: string, revision: string | undefined, report: CompilerResult) =>
+    update(value => recordCompilerCheck(value, question, source, revision, report, activityEvent()));
+  const saveAnswer = (question: Question, check: AnswerCheck) => update(value => saveSolution(value, question, check, activityEvent()), 'save');
   const summary = useMemo(() => summarize(progress), [progress.activity]);
-  return { progress, summary, update, patchQuestion, visit, submit, storageError };
+  return { progress, summary, update, patchQuestion, visit, checkAnswer, checkCode, saveAnswer, storageError };
 }
 const ProgressContext = createContext<ReturnType<typeof useProgressState> | null>(null);
 export function ProgressProvider({ children }: { children: ReactNode }) {

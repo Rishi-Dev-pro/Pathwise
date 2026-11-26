@@ -11,7 +11,6 @@ export function mcq(correct: string, ...distractors: string[]): Answer {
 }
 export const output = (expected: string): Answer => ({ type: 'output', expected });
 export const blank = (...accepted: string[]): Answer => ({ type: 'fill_blank', accepted });
-export const code = (...checks: string[]): Answer => ({ type: 'code', checks });
 
 interface Exercise {
   difficulty: Difficulty;

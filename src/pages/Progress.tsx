@@ -1,6 +1,6 @@
 import { Activity, Bookmark, CircleCheck, Lightbulb } from 'lucide-react';
 import { course, levels } from '../data/course';
-import { statusFor } from '../lib/progress';
+import { countsAsAttempt, statusFor } from '../lib/progress';
 import { useProgress } from '../context/ProgressContext';
 import { Bar } from '../components/ui';
 import { RecentActivity, UnitPath } from './Dashboard';
@@ -20,7 +20,7 @@ export function ProgressPage() {
   const validQuestions = new Set(attempted.map(q => q.id));
   const attemptsByDay = new Map<string, number>();
   for (const event of progress.activity) {
-    if (event.outcome === 'self-assessed' || !validQuestions.has(event.questionId)) continue;
+    if (!countsAsAttempt(event.outcome) || !validQuestions.has(event.questionId)) continue;
     const day = new Date(event.at).toDateString();
     attemptsByDay.set(day, (attemptsByDay.get(day) ?? 0) + 1);
   }

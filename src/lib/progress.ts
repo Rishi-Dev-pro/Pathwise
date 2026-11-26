@@ -7,7 +7,21 @@ export const maxBackupBytes = 16 * 1024 * 1024;
 export const statuses = ['not-started', 'attempted', 'solved', 'needs-review'] as const;
 export type Status = typeof statuses[number];
 export type Theme = 'system' | 'light' | 'dark';
-export type Outcome = 'correct' | 'incorrect' | 'saved' | 'self-assessed';
+const outcomes = ['correct', 'incorrect', 'saved', 'self-assessed', 'passed', 'review-started', 'review-failed', 'review-passed', 'solution-saved'] as const;
+export type Outcome = typeof outcomes[number];
+const checkStates = ['failed', 'passed', 'compiler-passed', 'review', 'review-failed', 'reviewed'] as const;
+export type CheckState = typeof checkStates[number];
+export interface AnswerCheck {
+  id: string;
+  answer: string;
+  state: CheckState;
+  unmetCriteria?: number[];
+}
+export interface SavedSolution {
+  answer: string;
+  at: string;
+  method: 'automatic' | 'manual';
+}
 export interface RecordProgress {
   draft: string;
   lastAnswer: string;
@@ -18,6 +32,8 @@ export interface RecordProgress {
   updatedAt: string;
   draftEditedAt?: string;
   submittedAt?: string;
+  check?: AnswerCheck;
+  solution?: SavedSolution;
 }
 export interface Activity {
   id: string;
@@ -30,11 +46,12 @@ interface QuestionSummary {
   correct: number;
   incorrect: number;
   selfAssessed: boolean;
+  automaticallySolved: boolean;
   last: Activity;
   lastSubmission?: Activity;
 }
 export interface Progress {
-  version: 1;
+  version: 2;
   questions: Record<string, RecordProgress>;
   activity: Activity[];
   lastVisited?: { questionId: string; unitId: string; at: string };
@@ -44,15 +61,16 @@ export const emptyRecord: RecordProgress = {
   draft: '', lastAnswer: '', selectedVersion: 'standardC', hintViewed: false,
   explanationViewed: false, bookmarked: false, updatedAt: '',
 };
-export const freshProgress = (): Progress => ({ version: 1, questions: {}, activity: [], theme: 'system' });
+export const freshProgress = (): Progress => ({ version: 2, questions: {}, activity: [], theme: 'system' });
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const validDate = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const validId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(value) && !Object.hasOwn(Object.prototype, value);
+const validEventId = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 128;
 
 export function parseProgress(raw: string): Progress {
   const candidate: unknown = JSON.parse(raw);
-  if (!object(candidate) || candidate.version !== 1 || !object(candidate.questions) || !Array.isArray(candidate.activity)) {
-    throw new Error('Choose a valid version 1 Pathwise progress backup.');
+  if (!object(candidate) || (candidate.version !== 1 && candidate.version !== 2) || !object(candidate.questions) || !Array.isArray(candidate.activity)) {
+    throw new Error('Choose a valid Pathwise progress backup.');
   }
   if (!['system', 'light', 'dark'].includes(candidate.theme as string)) throw new Error('The backup contains an invalid theme.');
   const questions: Progress['questions'] = {};
@@ -65,18 +83,32 @@ export function parseProgress(raw: string): Progress {
         typeof item.hintViewed !== 'boolean' || typeof item.explanationViewed !== 'boolean' || typeof item.bookmarked !== 'boolean') {
       throw new Error('The backup contains an invalid question record.');
     }
+    const check = item.check;
+    const solution = item.solution;
+    if (check !== undefined && (!object(check) || !validEventId(check.id) || typeof check.answer !== 'string' ||
+        !check.answer.trim() || check.answer !== item.draft || !checkStates.includes(check.state as CheckState) ||
+        (check.unmetCriteria !== undefined && (!Array.isArray(check.unmetCriteria) || check.unmetCriteria.length > 64 ||
+          !check.unmetCriteria.every(index => Number.isInteger(index) && index >= 0 && index < 64))))) {
+      throw new Error('The backup contains an invalid answer check.');
+    }
+    if (solution !== undefined && (!object(solution) || typeof solution.answer !== 'string' ||
+        !solution.answer.trim() || solution.answer.length > maxAnswerLength || !validDate(solution.at) ||
+        (solution.method !== 'automatic' && solution.method !== 'manual'))) {
+      throw new Error('The backup contains an invalid saved solution.');
+    }
     questions[id] = {
       draft: item.draft, lastAnswer: item.lastAnswer, selectedVersion: item.selectedVersion,
       hintViewed: item.hintViewed, explanationViewed: item.explanationViewed,
       bookmarked: item.bookmarked, updatedAt: item.updatedAt,
       draftEditedAt: item.draftEditedAt, submittedAt: item.submittedAt,
+      check: check as AnswerCheck | undefined, solution: solution as SavedSolution | undefined,
     };
   }
   const activity: Activity[] = [];
   const seen = new Set<string>();
   for (const item of candidate.activity) {
-    if (!object(item) || typeof item.id !== 'string' || !item.id || item.id.length > 128 || !validId(item.questionId) || !validDate(item.at) ||
-        !['correct', 'incorrect', 'saved', 'self-assessed'].includes(item.outcome as string) || seen.has(item.id)) {
+    if (!object(item) || !validEventId(item.id) || !validId(item.questionId) || !validDate(item.at) ||
+        !outcomes.includes(item.outcome as Outcome) || seen.has(item.id)) {
       throw new Error('The backup contains invalid practice activity.');
     }
     seen.add(item.id);
@@ -90,7 +122,7 @@ export function parseProgress(raw: string): Progress {
     }
     lastVisited = { questionId: visit.questionId, unitId: visit.unitId, at: visit.at };
   }
-  return { version: 1, questions, activity, theme: candidate.theme as Theme, lastVisited };
+  return { version: 2, questions, activity, theme: candidate.theme as Theme, lastVisited };
 }
 
 function draftTime(record: RecordProgress) {
@@ -111,10 +143,13 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
     const newer = Date.parse(saved.updatedAt) > Date.parse(existing.updatedAt) ? saved : existing;
     const draft = timestamp(draftTime(saved)) > timestamp(draftTime(existing)) ? saved : existing;
     const submission = timestamp(submissionTime(saved)) > timestamp(submissionTime(existing)) ? saved : existing;
+    const solution = timestamp(saved.solution?.at ?? '') > timestamp(existing.solution?.at ?? '') ? saved.solution : existing.solution;
     questions[id] = {
       ...newer,
       draft: draft.draft,
       draftEditedAt: draftTime(draft),
+      check: draft.check,
+      solution,
       lastAnswer: submission.lastAnswer,
       submittedAt: submissionTime(submission) || undefined,
       hintViewed: existing.hintViewed || saved.hintViewed,
@@ -132,17 +167,22 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
   };
 }
 
+export function countsAsAttempt(outcome: Outcome) {
+  return outcome === 'correct' || outcome === 'incorrect' || outcome === 'saved' || outcome === 'passed' || outcome === 'review-started';
+}
+
 export function summarize(progress: Progress) {
   const byQuestion = new Map<string, QuestionSummary>();
   for (const event of progress.activity) {
-    const record: QuestionSummary = byQuestion.get(event.questionId) ?? { attempts: 0, correct: 0, incorrect: 0, selfAssessed: false, last: event };
-    if (event.outcome !== 'self-assessed') {
+    const record: QuestionSummary = byQuestion.get(event.questionId) ?? { attempts: 0, correct: 0, incorrect: 0, selfAssessed: false, automaticallySolved: false, last: event };
+    if (countsAsAttempt(event.outcome)) {
       record.attempts++;
       if (!record.lastSubmission || Date.parse(event.at) >= Date.parse(record.lastSubmission.at)) record.lastSubmission = event;
     }
-    if (event.outcome === 'correct') record.correct++;
+    if (event.outcome === 'correct' || event.outcome === 'passed') record.correct++;
     if (event.outcome === 'incorrect') record.incorrect++;
     if (event.outcome === 'self-assessed') record.selfAssessed = true;
+    if (event.outcome === 'solution-saved' || event.outcome === 'correct') record.automaticallySolved = true;
     if (Date.parse(event.at) >= Date.parse(record.last.at)) record.last = event;
     byQuestion.set(event.questionId, record);
   }
@@ -150,6 +190,6 @@ export function summarize(progress: Progress) {
 }
 export function statusFor(record: QuestionSummary | undefined): Status {
   if (!record) return 'not-started';
-  if (record.correct || record.selfAssessed) return 'solved';
-  return record.last.outcome === 'incorrect' ? 'needs-review' : 'attempted';
+  if (record.automaticallySolved || record.selfAssessed) return 'solved';
+  return record.last.outcome === 'incorrect' || record.last.outcome === 'review-failed' ? 'needs-review' : 'attempted';
 }

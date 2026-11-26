@@ -1,4 +1,4 @@
-import { blank, code, mcq, output, program, unitQuestions } from "./author.ts";
+import { blank, mcq, output, program, unitQuestions } from "./author.ts";
 
 export const unit1 = unitQuestions(1, 1, [
   {
@@ -10,7 +10,7 @@ export const unit1 = unitQuestions(1, 1, [
     explanation: "Execution starts in main. The #include directive declares printf. Pass a string literal containing the line and the newline escape, then return zero to indicate success.",
     mistake: "Forgetting the semicolon after printf.",
     source: program("printf(\"Hello, Saloni!\\n\");", ""),
-    answer: code("Print the exact greeting once", "Finish the line with a newline"),
+    answer: { type: "code" },
     input: "None.",
     output: "One greeting line.",
     examples: [{"output":"Hello, Saloni!"}],
@@ -82,7 +82,7 @@ export const unit1 = unitQuestions(1, 1, [
     explanation: "Check that scanf stores two values. Add the values with + and print the resulting int with %d. The given bounds keep the addition within even the minimum range guaranteed for int.",
     mistake: "Using a multiplication operator or omitting an input address.",
     source: program("int a, b;\nif (scanf(\"%d%d\", &a, &b) == 2) printf(\"%d\\n\", a + b);", ""),
-    answer: code("Try 8 and 5", "Try a negative addend"),
+    answer: { type: "code" },
     input: "Two integers separated by whitespace.",
     output: "Their sum.",
     examples: [{"input":"8 5","output":"13"},{"input":"-8 3","output":"-5"}],
@@ -107,7 +107,7 @@ export const unit1 = unitQuestions(1, 1, [
     explanation: "Integer division gives whole hours. The remainder after division by 3,600 is under an hour. Divide it by 60 for minutes and take the original duration modulo 60 for seconds.",
     mistake: "Printing total minutes in the minutes field.",
     source: program("int s;\nif (scanf(\"%d\", &s) == 1) printf(\"%d %d %d\\n\", s / 3600, s % 3600 / 60, s % 60);", ""),
-    answer: code("Minutes and seconds stay below 60", "Try exactly one hour"),
+    answer: { type: "code" },
     input: "One nonnegative integer in seconds.",
     output: "Hours, minutes, and seconds separated by spaces.",
     examples: [{"input":"3665","output":"1 1 5"}],
@@ -177,7 +177,7 @@ export const unit1 = unitQuestions(1, 1, [
     explanation: "T= must match literally. %lf lets scanf write into a double. A return value of one confirms assignment. printf uses %.1f to format that double.",
     mistake: "Using %f for a double pointer in scanf.",
     source: program("double t;\nif (scanf(\"T=%lf\", &t) == 1) printf(\"%.1f\\n\", t);\nelse puts(\"Invalid\");", ""),
-    answer: code("Try both a valid record and a mismatched prefix", "Show one decimal place"),
+    answer: { type: "code" },
     input: "A case-sensitive T= prefix followed by a measurement.",
     output: "The temperature or Invalid.",
     examples: [{"input":"T=23.5","output":"23.5"},{"input":"X=23.5","output":"Invalid"}],

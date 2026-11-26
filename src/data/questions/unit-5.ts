@@ -1,4 +1,4 @@
-import { blank, code, mcq, output, program, unitQuestions } from "./author.ts";
+import { blank, mcq, output, program, unitQuestions } from "./author.ts";
 
 export const unit5 = unitQuestions(5, 71, [
   {
@@ -80,7 +80,7 @@ export const unit5 = unitQuestions(5, 71, [
     explanation: "Open in append mode to keep existing text or create the file. Write one newline-terminated entry and check both the write and closing operations.",
     mistake: "Using w would discard old entries.",
     source: program("FILE *f = fopen(\"lab-log.txt\", \"a\");\nint failed;\nif (f == NULL) return 1;\nfailed = fputs(\"Lab complete\\n\", f) == EOF;\nif (fclose(f) == EOF || failed) return 1;", ""),
-    answer: code("Run twice in a scratch folder", "Verify that both lines remain"),
+    answer: { type: "code" },
     input: "No keyboard input.",
     output: "One new line in lab-log.txt.",
   },
@@ -127,7 +127,7 @@ export const unit5 = unitQuestions(5, 71, [
     explanation: "Opening in w mode starts a fresh text file. fprintf sends integer fields to the selected stream. Spaces divide fields and a newline ends each record.",
     mistake: "Using printf sends the records to standard output.",
     source: program("FILE *f = fopen(\"roster.txt\", \"w\");\nint failed;\nif (f == NULL) return 1;\nfailed = fprintf(f, \"%d %d\\n%d %d\\n\", 10, 70, 12, 92) < 0;\nif (fclose(f) == EOF || failed) return 1;", ""),
-    answer: code("Inspect the two file records", "Check each record is on its own line"),
+    answer: { type: "code" },
     input: "No keyboard input.",
     output: "The following contents in roster.txt.",
     examples: [{"output":"10 70\n12 92"}],
@@ -141,7 +141,7 @@ export const unit5 = unitQuestions(5, 71, [
     explanation: "Increment after every successful read. When getc returns EOF, use ferror to distinguish a read error from normal end-of-file. Close before printing the result.",
     mistake: "Counting the EOF return as a character.",
     source: program("FILE *f = fopen(\"notes.txt\", \"r\");\nlong count = 0;\nint failed;\nif (f == NULL) return 1;\nwhile (getc(f) != EOF) count++;\nfailed = ferror(f);\nif (fclose(f) == EOF || failed) return 1;\nprintf(\"%ld\\n\", count);", ""),
-    answer: code("Check an empty file", "Check a line with a terminating newline"),
+    answer: { type: "code" },
     input: "Local notes.txt. The sample ends in a newline.",
     output: "Number of characters read.",
     examples: [{"input":"cat\n","output":"4","explanation":"Input represents file contents."}],
@@ -155,7 +155,7 @@ export const unit5 = unitQuestions(5, 71, [
     explanation: "After getc succeeds, pass the value to putc. A zero byte is still valid data. A read or write can fail, so check the read error indicator and write return value and close both streams.",
     mistake: "Treating a zero byte as end-of-file.",
     source: program("FILE *src = fopen(\"source.bin\", \"rb\"), *dst;\nint ch, failed = 0;\nif (src == NULL) return 1;\ndst = fopen(\"copy.bin\", \"wb\");\nif (dst == NULL) { fclose(src); return 1; }\nwhile ((ch = getc(src)) != EOF) {\n    if (putc(ch, dst) == EOF) { failed = 1; break; }\n}\nif (ferror(src)) failed = 1;\nif (fclose(src) == EOF) failed = 1;\nif (fclose(dst) == EOF) failed = 1;\nif (failed) return 1;", ""),
-    answer: code("Compare the output bytes including a zero byte", "Check an empty input file"),
+    answer: { type: "code" },
     input: "Local source.bin fixture.",
     output: "An identical copy.bin.",
   },
@@ -168,7 +168,7 @@ export const unit5 = unitQuestions(5, 71, [
     explanation: "Read each field into a short string of digits, then convert the bounded string to an integer. A whitespace character must separate the ID from the score. After the score, check that the next character is whitespace or EOF so a longer or malformed token cannot be split into records. Add scores only after both values and the record count pass their limits.",
     mistake: "Testing only for EOF misses an incomplete pair or a nonnumeric field.",
     source: program("FILE *f = fopen(\"roster.txt\", \"r\");\nchar id_text[5], score_text[4], separator[2];\nint status, count = 0, total = 0, invalid = 0, failed;\nif (f == NULL) return 1;\nwhile ((status = fscanf(f, \" %4[0123456789]%1[ \\t\\r\\n\\v\\f] %3[0123456789]\", id_text, separator, score_text)) != EOF) {\n    int id, score, next;\n    if (status != 3) { invalid = 1; break; }\n    id = atoi(id_text);\n    score = atoi(score_text);\n    next = getc(f);\n    if (id < 1 || id > 1000 || score > 100 || count == 100 || (next != EOF && !isspace(next))) {\n        invalid = 1;\n        break;\n    }\n    count++;\n    total += score;\n}\nfailed = ferror(f);\nif (fclose(f) == EOF || failed) return 1;\nif (invalid) puts(\"Invalid\");\nelse printf(\"%d %d\\n\", count, total);", "", "#include <ctype.h>\n#include <stdio.h>\n#include <stdlib.h>"),
-    answer: code("Check a complete roster", "Reject missing, overlong, or out-of-range fields"),
+    answer: { type: "code" },
     input: "Local roster.txt fixture.",
     output: "Count and sum of scores, or Invalid.",
     examples: [{"input":"10 70\n12 92\n","output":"2 162","explanation":"Input represents file contents."}, {"input":"10 70\n12","output":"Invalid"}, {"input":"10 101\n","output":"Invalid"}, {"input":"10 0012","output":"Invalid"}],
@@ -182,7 +182,7 @@ export const unit5 = unitQuestions(5, 71, [
     explanation: "Count each newline and clear the pending flag. Set the flag on any non-newline character. At EOF add one only when a line is pending. An empty file therefore has zero lines.",
     mistake: "Adding one unconditionally overcounts files that end with a newline.",
     source: program("FILE *f = fopen(\"notes.txt\", \"r\");\nint ch, pending = 0, failed;\nlong lines = 0;\nif (f == NULL) return 1;\nwhile ((ch = getc(f)) != EOF) {\n    if (ch == '\\n') { lines++; pending = 0; }\n    else pending = 1;\n}\nfailed = ferror(f);\nif (fclose(f) == EOF || failed) return 1;\nprintf(\"%ld\\n\", lines + pending);", ""),
-    answer: code("Check empty files and trailing newlines", "Check an unterminated last line"),
+    answer: { type: "code" },
     input: "Local notes.txt fixture.",
     output: "Number of logical lines.",
     examples: [{"input":"first\n\nlast","output":"3","explanation":"There is one empty line. The last line has no newline."}],
