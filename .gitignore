@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.npm-cache/
+.vercel/
+.env
+.env.*
+!.env.example
+pathwise-progress-*.json
+c-practice-studio-progress-*.json
