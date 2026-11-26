@@ -6,7 +6,7 @@ export type CodeVersion = 'standardC' | 'devCpp';
 export type Answer =
   | { type: 'mcq'; options: string[]; correct: string }
   | { type: 'output'; expected: string }
-  | { type: 'fill_blank'; accepted: string[] }
+  | { type: 'fill_blank'; accepted: string[]; literal?: boolean }
   | { type: 'code' };
 
 export interface Example {

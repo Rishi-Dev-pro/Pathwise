@@ -1,4 +1,4 @@
-import { blank, mcq, output, program, unitQuestions } from "./author.ts";
+import { blank, literalBlank, mcq, output, program, unitQuestions } from "./author.ts";
 
 export const unit1 = unitQuestions(1, 1, [
   {
@@ -69,7 +69,7 @@ export const unit1 = unitQuestions(1, 1, [
     explanation: "Use %d for a signed decimal int and pass &count so scanf can write into it. Proceed only when one item was assigned successfully.",
     mistake: "Passing count instead of &count.",
     source: program("int count;\nif (scanf(\"%d\", &count) == 1) printf(\"%d\\n\", count);", ""),
-    answer: blank("%d", '"%d"'),
+    answer: literalBlank("%d", '"%d"'),
     promptCode: "int count;\nscanf(\"___\", &count);",
     examples: [{"input":"21","output":"21"}],
   },
@@ -132,7 +132,7 @@ export const unit1 = unitQuestions(1, 1, [
     explanation: "unsigned long is guaranteed to represent at least 0 through 4,294,967,295. UL gives the literal that type, and %lu matches it. The const qualifier prevents the program from reassigning population through this declaration. It does not change the printf conversion.",
     mistake: "Using %d for an unsigned long.",
     source: program("const unsigned long population = 3000000000UL;\nprintf(\"%lu\\n\", population);", ""),
-    answer: blank("%lu", '"%lu"'),
+    answer: literalBlank("%lu", '"%lu"'),
     promptCode: "const unsigned long population = 3000000000UL;\nprintf(\"___\\n\", population);",
   },
   {

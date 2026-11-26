@@ -41,6 +41,9 @@ test('output checks preserve distinct lines and values', () => {
   assert.equal(evaluate(answer, '1 2 3'), false);
   assert.equal(evaluate(answer, '1 2\n\n3'), false);
   assert.equal(evaluate(answer, '1 2\n4'), false);
+  assert.equal(evaluate({ type: 'output', expected: 'Studio L' }, ' Studio  L '), false);
+  assert.equal(evaluate({ type: 'output', expected: '' }, '\n'), true);
+  assert.equal(evaluate({ type: 'output', expected: '' }, '0'), false);
 });
 
 test('existing progress remains keyed to the same question even when its difficulty changes', () => {
@@ -68,8 +71,22 @@ test('existing progress remains keyed to the same question even when its difficu
 });
 
 test('fill-in checks allow harmless formatting without merging C tokens', () => {
-  assert.equal(evaluate({ type: 'fill_blank', accepted: ['free(value)'] }, 'free ( value );'), true);
+  const release = course.questions.find(q => q.id === 'C-064')!.answer;
+  assert.equal(evaluate(release, 'free ( value );'), true);
   assert.equal(evaluate({ type: 'fill_blank', accepted: ['a <= b'] }, 'a < = b'), false);
+  assert.equal(evaluate(course.questions.find(q => q.id === 'C-005')!.answer, 'char;'), false);
+  assert.equal(evaluate(course.questions.find(q => q.id === 'C-073')!.answer, 'file'), false);
+  for (const [id, correct, incorrect] of [
+    ['C-006', ' "%d" ', '% d'],
+    ['C-086', ' \\n ', '\\ n'],
+    ['C-087', '\\"', '\\ "'],
+    ['C-089', '%%', '% %'],
+    ['C-093', '%.1f', '% .1f'],
+  ]) {
+    const answer = course.questions.find(q => q.id === id)!.answer;
+    assert.equal(evaluate(answer, correct), true, id);
+    assert.equal(evaluate(answer, incorrect), false, id);
+  }
   assert.equal(evaluate({ type: 'code' }, 'some code'), null);
 });
 

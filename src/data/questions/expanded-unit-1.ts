@@ -1,4 +1,4 @@
-import { blank, mcq, program, unitQuestions } from "./author.ts";
+import { blank, literalBlank, mcq, program, unitQuestions } from "./author.ts";
 
 export const expandedUnit1 = unitQuestions(1, 86, [
   {
@@ -13,7 +13,7 @@ export const expandedUnit1 = unitQuestions(1, 86, [
     input: "No standard input.",
     output: "Enter the escape sequence used at both blanks.",
     source: program("printf(\"Lab\\nReady\\n\");"),
-    answer: blank("\\n"),
+    answer: literalBlank("\\n"),
     promptCode: "printf(\"Lab___Ready___\");",
     examples: [{"input":"","output":"Lab\nReady"}],
   },
@@ -29,7 +29,7 @@ export const expandedUnit1 = unitQuestions(1, 86, [
     input: "No standard input.",
     output: "Enter one escape sequence.",
     source: program("printf(\"Course: \\\"C\\\"\\n\");"),
-    answer: blank("\\\""),
+    answer: literalBlank("\\\""),
     promptCode: "printf(\"Course: ___C___\\n\");",
     examples: [{"input":"","output":"Course: \"C\""}],
   },
@@ -45,7 +45,7 @@ export const expandedUnit1 = unitQuestions(1, 86, [
     input: "No standard input.",
     output: "Enter the tab escape.",
     source: program("printf(\"Code\\tScore\\n\");"),
-    answer: blank("\\t"),
+    answer: literalBlank("\\t"),
     promptCode: "printf(\"Code___Score\\n\");",
     examples: [{"input":"","output":"Code\tScore"}],
   },
@@ -61,7 +61,7 @@ export const expandedUnit1 = unitQuestions(1, 86, [
     input: "No standard input.",
     output: "Enter the format sequence.",
     source: program("printf(\"75%%\\n\");"),
-    answer: blank("%%"),
+    answer: literalBlank("%%"),
     promptCode: "printf(\"75___\\n\");",
     examples: [{"input":"","output":"75%"}],
   },
@@ -128,7 +128,7 @@ export const expandedUnit1 = unitQuestions(1, 86, [
     input: "No standard input.",
     output: "Enter the conversion including %.",
     source: program("double value = 3.24;\nprintf(\"%.1f\\n\", value);"),
-    answer: blank("%.1f"),
+    answer: literalBlank("%.1f"),
     promptCode: "double value = 3.24;\nprintf(\"___\\n\", value);",
     examples: [{"input":"","output":"3.2"}],
   },
@@ -144,7 +144,7 @@ export const expandedUnit1 = unitQuestions(1, 86, [
     input: "One decimal measurement.",
     output: "Enter the conversion that reads a double through its address.",
     source: program("double value;\nif (scanf(\"%lf\", &value) == 1) printf(\"%.1f\\n\", value);"),
-    answer: blank("%lf"),
+    answer: literalBlank("%lf"),
     promptCode: "double value;\nif (scanf(\"___\", &value) == 1) printf(\"%.1f\\n\", value);",
     examples: [{"input":"2.5\n","output":"2.5"}],
   },

@@ -194,7 +194,7 @@ export const unit4 = unitQuestions(4, 48, [
     explanation: "malloc returns either a pointer to allocated storage or NULL. After using successfully allocated storage, release the original pointer with free. The object is no longer usable afterward.",
     mistake: "Dereferencing the pointer after free.",
     source: program("int *value = malloc(sizeof *value);\nif (value == NULL) return 1;\n*value = 11;\nprintf(\"%d\\n\", *value);\nfree(value);", "", "#include <stdio.h>\n#include <stdlib.h>"),
-    answer: blank("free(value)"),
+    answer: blank("free(value)", "free(value);"),
     promptCode: "printf(\"%d\\n\", *value);\n___;",
   },
   {
