@@ -150,6 +150,7 @@ function Exercise({ q }: { q: Question }) {
         {saveError && <p className="notice warning" role="status">{saveError}</p>}
         {phase === 'saved' && <div className="feedback" role="status"><CircleCheck size={20} /><strong>{manualSaved ? 'Answer saved after manual review' : 'Answer saved'}</strong></div>}
         {record.solution && record.solution.answer !== record.draft && <details className="reference"><summary>View saved {record.solution.method === 'manual' ? 'manually reviewed ' : ''}answer</summary><CodeBlock code={record.solution.answer} label="Saved answer" copy /></details>}
+        {!record.solution && record.lastAnswer && record.lastAnswer !== record.draft && <details className="reference"><summary>View previous submission</summary><CodeBlock code={record.lastAnswer} label="Previous submission" copy /></details>}
         <div className="reference">
           <div className="reference-title"><h3>Reference code</h3><button type="button" className="text-button" disabled={!result} aria-expanded={reference && Boolean(result)} aria-controls="reference-code" onClick={() => setReference(!reference)}>{reference ? 'Hide code' : 'Reveal code'}</button></div>
           <div className="segmented" role="group" aria-label="Code version">

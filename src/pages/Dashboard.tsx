@@ -60,8 +60,8 @@ export function Dashboard() {
   const { progress, summary } = useProgress();
   const reduce = useReducedMotion();
   const total = course.questions.length;
-  const attempted = course.questions.filter(q => summary.has(q.id));
-  const complete = attempted.filter(q => statusFor(summary.get(q.id)) === 'solved').length;
+  const attempted = course.questions.filter(q => (summary.get(q.id)?.attempts ?? 0) > 0);
+  const complete = course.questions.filter(q => statusFor(summary.get(q.id)) === 'solved').length;
   const percent = Math.round(complete / total * 100);
   const lastAttempt = attempted.flatMap(q => {
     const last = summary.get(q.id)?.lastSubmission;

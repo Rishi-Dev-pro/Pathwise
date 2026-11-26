@@ -8,6 +8,7 @@ const themes = [{ name: 'system', label: 'System', icon: Monitor }, { name: 'lig
 export function Settings() {
   const { progress, update } = useProgress();
   const picker = useRef<HTMLInputElement>(null);
+  const importRequest = useRef(0);
   const [backup, setBackup] = useState<{ value: Progress; filename: string }>();
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [reset, setReset] = useState(false);
@@ -29,6 +30,7 @@ export function Settings() {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (!file) return;
+    const request = ++importRequest.current;
     setMessage(undefined);
     if (file.size > maxBackupBytes) {
       setMessage({ text: 'Choose a Pathwise backup under 16 MB.', error: true });
@@ -36,9 +38,11 @@ export function Settings() {
     }
     try {
       const value = parseProgress(await file.text());
+      if (request !== importRequest.current) return;
       setMode('merge');
       setBackup({ value, filename: file.name });
     } catch {
+      if (request !== importRequest.current) return;
       setMessage({ text: 'This file could not be read as a Pathwise progress backup.', error: true });
     }
   }

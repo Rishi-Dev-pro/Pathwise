@@ -81,3 +81,19 @@ test('only a complete compiler test report authorizes saving code', () => {
   assert.equal(summarize(saved).get(code.id)?.automaticallySolved, true);
   assert.equal(statusFor(summarize(saved).get(code.id)), 'solved');
 });
+
+test('a backup with a stale pass reopens as a draft and keeps the saved solution', () => {
+  const initial = draft(freshProgress(), choice.id, 'B', 1);
+  const passed = checkDraft(initial, choice, 'B', event(2));
+  const saved = saveSolution(passed, choice, passed.questions[choice.id].check!, event(3));
+  const incomplete = {
+    ...passed,
+    activity: saved.activity.filter(item => item.outcome !== 'passed'),
+    questions: { [choice.id]: { ...saved.questions[choice.id], check: passed.questions[choice.id].check } },
+  };
+  const recovered = roundTrip(incomplete);
+  assert.equal(recovered.questions[choice.id].check, undefined);
+  assert.equal(recovered.questions[choice.id].draft, 'B');
+  assert.equal(recovered.questions[choice.id].solution?.answer, 'B');
+  assert.equal(statusFor(summarize(recovered).get(choice.id)), 'solved');
+});

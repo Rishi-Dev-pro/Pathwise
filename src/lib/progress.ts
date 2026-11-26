@@ -106,6 +106,7 @@ export function parseProgress(raw: string): Progress {
   }
   const activity: Activity[] = [];
   const seen = new Set<string>();
+  const passed = new Map<string, string>();
   for (const item of candidate.activity) {
     if (!object(item) || !validEventId(item.id) || !validId(item.questionId) || !validDate(item.at) ||
         !outcomes.includes(item.outcome as Outcome) || seen.has(item.id)) {
@@ -113,6 +114,13 @@ export function parseProgress(raw: string): Progress {
     }
     seen.add(item.id);
     activity.push({ id: item.id, at: item.at, questionId: item.questionId, outcome: item.outcome as Outcome });
+    if (item.outcome === 'passed') passed.set(item.id, item.questionId);
+  }
+  for (const [id, record] of Object.entries(questions)) {
+    const check = record.check;
+    if (check && (check.state === 'passed' || check.state === 'compiler-passed') && passed.get(check.id) !== id) {
+      record.check = undefined;
+    }
   }
   const visit = candidate.lastVisited;
   let lastVisited: Progress['lastVisited'];
