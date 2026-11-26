@@ -62,7 +62,11 @@ function Exercise({ q }: { q: Question }) {
   const returnTo = typeof state?.returnTo === 'string' && /^\/(?:practice|bookmarks)(?:\?|$)/.test(state.returnTo) ? state.returnTo : undefined;
   const returnState = returnTo || recommendedOrder ? { returnTo, learningLevel, recommendedOrder } : undefined;
   useEffect(() => visit(q), [q, visit]);
-  useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => () => {
+    const running = active.current;
+    active.current = undefined;
+    running?.abort();
+  }, []);
 
   async function compile(checking: boolean) {
     const source = record.draft;

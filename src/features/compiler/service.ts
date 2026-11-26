@@ -5,12 +5,9 @@ let worker: Worker | undefined;
 let stopActive: (() => void) | undefined;
 
 export function runJob(job: Job, phaseChanged: (phase: CompilerPhase) => void, signal: AbortSignal): Promise<CompilerResult> {
+  if (signal.aborted) return Promise.resolve({ status: 'cancelled', diagnostics: '' });
   stopActive?.();
   return new Promise(resolve => {
-    if (signal.aborted) {
-      resolve({ status: 'cancelled', diagnostics: '' });
-      return;
-    }
     let active: Worker;
     try {
       active = worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -20,6 +17,7 @@ export function runJob(job: Job, phaseChanged: (phase: CompilerPhase) => void, s
     }
     let timer: ReturnType<typeof setTimeout>;
     let finished = false;
+    let diagnostics = '';
     function finish(result: CompilerResult, terminate = false) {
       if (finished) return;
       finished = true;
@@ -28,6 +26,7 @@ export function runJob(job: Job, phaseChanged: (phase: CompilerPhase) => void, s
       stopActive = undefined;
       active.onmessage = null;
       active.onerror = null;
+      active.onmessageerror = null;
       if (terminate) {
         active.terminate();
         if (worker === active) worker = undefined;
@@ -35,25 +34,34 @@ export function runJob(job: Job, phaseChanged: (phase: CompilerPhase) => void, s
       resolve(result);
     }
     function cancel() {
-      finish({ status: 'cancelled', diagnostics: '' }, true);
+      finish({ status: 'cancelled', diagnostics }, true);
     }
     function arm(phase: CompilerPhase) {
       clearTimeout(timer);
-      phaseChanged(phase);
       timer = setTimeout(() => finish({
-        status: 'timeout', diagnostics: '',
+        status: 'timeout', diagnostics,
         message: phase === 'loading' ? 'The compiler took too long to load. Try again.' :
           phase === 'compiling' ? 'Compilation exceeded 20 seconds.' : 'Program exceeded the 3-second limit.',
       }, true), budgets[phase]);
+      phaseChanged(phase);
     }
     stopActive = cancel;
     signal.addEventListener('abort', cancel, { once: true });
-    active.onerror = () => finish({ status: 'unavailable', diagnostics: '', message: 'The compiler worker stopped unexpectedly.' }, true);
+    const failed = () => finish({ status: 'unavailable', diagnostics, message: 'The compiler worker stopped unexpectedly. Try again.' }, true);
+    active.onerror = failed;
+    active.onmessageerror = failed;
     active.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
-      if (data.type === 'phase') arm(data.phase);
+      if (data.type === 'phase') {
+        diagnostics = data.diagnostics ?? diagnostics;
+        arm(data.phase);
+      }
       else finish(data.result, data.result.status === 'unavailable');
     };
-    arm('loading');
-    active.postMessage(job);
+    try {
+      arm('loading');
+      if (!finished) active.postMessage(job);
+    } catch {
+      failed();
+    }
   });
 }

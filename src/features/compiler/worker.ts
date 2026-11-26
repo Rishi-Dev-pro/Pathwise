@@ -31,7 +31,7 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
     } else if (data.tests) {
       const tests = [];
       for (const test of data.tests) {
-        send({ type: 'phase', phase: 'testing' });
+        send({ type: 'phase', phase: 'testing', diagnostics: tests.length === 0 ? diagnostics : undefined });
         const execution = await execute(built.module, test.input ?? '', test.files, Object.keys(test.expectedFiles ?? {}));
         const reason = compareCase(execution, test);
         tests.push({
@@ -43,7 +43,7 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
       }
       result = { diagnostics, tests, status: tests.length && tests.every(test => test.passed) ? 'success' : 'tests-failed' };
     } else {
-      send({ type: 'phase', phase: 'running' });
+      send({ type: 'phase', phase: 'running', diagnostics });
       const execution = await execute(built.module, data.stdin, data.files, [], true);
       result = { status: !execution.error && execution.exitCode === 0 ? 'success' : 'runtime-error', diagnostics, execution };
     }

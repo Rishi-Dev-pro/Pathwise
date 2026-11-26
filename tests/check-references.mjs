@@ -51,7 +51,9 @@ try {
         writeFileSync(join(fixture, name), typeof value === 'string' ? value : Buffer.from(value));
       }
       const output = run(target, [String(q.number)], example.input, fixture);
-      assert.equal(clean(output), example.output, q.id);
+      const expected = example.output;
+      const actual = expected === '' || expected.endsWith('\n') ? output.replace(/\r\n/g, '\n') : clean(output);
+      assert.equal(actual, expected, q.id);
       for (const [name, expected] of Object.entries(example.expectedFiles ?? {})) {
         const actual = readFileSync(join(fixture, name));
         if (typeof expected === 'string') assert.equal(actual.toString().replace(/\r\n/g, '\n'), expected, q.id);

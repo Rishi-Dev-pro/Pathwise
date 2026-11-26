@@ -38,6 +38,9 @@ for (const [name, source, input, expected] of [
   ['large output', '#include <stdio.h>\nint main(void) { for(int i=0;i<40000;i++) putchar(65); }', '', { error: /output limit/ }],
   ['invalid input', '#include <stdio.h>\nint main(void) { int n; if(scanf("%d",&n)!=1) { puts("Invalid"); return 2; } return 0; }', 'abc\n', { exitCode: 2, stdout: 'Invalid\n' }],
   ['nonzero exit status', 'int main(void) { return 7; }', '', { exitCode: 7 }],
+  ['independent output streams', '#include <stdio.h>\nint main(void) { puts("normal"); fputs("diagnostic\\n", stderr); }', '', { stdout: 'normal\n', stderr: 'diagnostic\n', exitCode: 0 }],
+  ['linear memory cap', '#include <stdlib.h>\nint main(void) { void *p = malloc(65U * 1024U * 1024U); if (p) { free(p); return 1; } return 0; }', '', { exitCode: 0 }],
+  ['long source', '/*' + 'x'.repeat(49_965) + '*/\nint main(void) { return 0; }', '', { exitCode: 0 }],
   ['getchar and putchar', '#include <stdio.h>\nint main(void) { int c; while ((c=getchar())!=EOF) putchar(c); }', 'C\n', { stdout: 'C\n', exitCode: 0 }],
   ['switch/while/do-while', '#include <stdio.h>\nint main(void) { int n=0; while(n<2)n++; do{n++;}while(n<3); switch(n){case 3: puts("ok");break;} }', '', { stdout: 'ok\n', exitCode: 0 }],
 ]) {
@@ -47,6 +50,7 @@ for (const [name, source, input, expected] of [
   if (expected.error) assert.match(result.error ?? '', expected.error);
   if (expected.exitCode !== undefined) assert.equal(result.exitCode, expected.exitCode);
   if (expected.stdout !== undefined) assert.equal(result.stdout, expected.stdout);
+  if (expected.stderr !== undefined) assert.equal(result.stderr, expected.stderr);
   console.log(name + ' — observed expected result');
 }
 console.log('Verified ' + total + ' WebAssembly tests across ' + questions.length + ' coding exercises.');

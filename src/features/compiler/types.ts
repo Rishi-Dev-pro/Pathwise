@@ -43,5 +43,5 @@ export interface Job {
 }
 export type CompilerPhase = 'loading' | 'compiling' | 'running' | 'testing';
 export type WorkerReply =
-  | { type: 'phase'; phase: CompilerPhase }
+  | { type: 'phase'; phase: CompilerPhase; diagnostics?: string }
   | { type: 'result'; result: CompilerResult };

@@ -77,7 +77,7 @@ export const expandedUnit5 = unitQuestions(5, 162, [
     answer: { type: 'code' },
     examples: [{"input":"stdin: 1; session.txt: Started followed by a newline","output":"Started"}],
     cases: [
-      {"name":"Display an existing log","input":"1\n","files":{"session.txt":"Started\n"},"expectedFiles":{"session.txt":"Started\n"},"output":"Started"},
+      {"name":"Display an existing log","input":"1\n","files":{"session.txt":"Started\n"},"expectedFiles":{"session.txt":"Started\n"},"output":"Started\n"},
       {"name":"Append while preserving earlier entries","input":"2\n","files":{"session.txt":"Started\n"},"expectedFiles":{"session.txt":"Started\nChecked\n"},"output":""},
       {"name":"Append to an empty log","input":"2\n","files":{"session.txt":""},"expectedFiles":{"session.txt":"Checked\n"},"output":"","hidden":true},
       {"name":"Display an empty log","input":"1\n","files":{"session.txt":""},"expectedFiles":{"session.txt":""},"output":"","hidden":true},

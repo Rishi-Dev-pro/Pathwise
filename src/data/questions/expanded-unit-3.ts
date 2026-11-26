@@ -213,7 +213,7 @@ export const expandedUnit3 = unitQuestions(3, 136, [
     examples: [{"input":"banana a\n","output":"bnn"}],
     cases: [
       {"name":"Worked example","input":"banana a\n","output":"bnn"},
-      {"name":"Additional case 1","input":"zz z\n","output":"","hidden":true},
+      {"name":"Additional case 1","input":"zz z\n","output":"\n","hidden":true},
       {"name":"Additional case 2","input":"cat z\n","output":"cat","hidden":true},
     ],
   },

@@ -171,7 +171,9 @@ export async function execute(module: WebAssembly.Module, stdin: string, fixture
 
 export function compareCase(result: Execution, test: CodeTestCase) {
   function normalize(value: string) {
-    const lines = value.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
+    const normalized = value.replace(/\r\n?/g, '\n');
+    if (test.output === '' || test.output.endsWith('\n')) return normalized;
+    const lines = normalized.replace(/\n$/, '').split('\n');
     return lines.map(line => test.exactSpacing ? line : line.trimEnd()).join('\n');
   }
   if (result.error) return 'Runtime error: ' + result.error;
