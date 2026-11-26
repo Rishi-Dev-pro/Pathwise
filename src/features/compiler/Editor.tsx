@@ -1,9 +1,25 @@
 import { useEffect, useRef } from 'react';
 import { EditorState } from '@codemirror/state';
-import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view';
-import { bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language';
+import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { cpp } from '@codemirror/lang-cpp';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { tags } from '@lezer/highlight';
+
+const cHighlighting = HighlightStyle.define([
+  { tag: tags.variableName, class: 'syntax-variable' },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], class: 'syntax-function' },
+  { tag: tags.keyword, class: 'syntax-keyword' },
+  { tag: tags.typeName, class: 'syntax-type' },
+  { tag: [tags.processingInstruction, tags.meta, tags.special(tags.name)], class: 'syntax-directive' },
+  { tag: [tags.string, tags.character, tags.escape], class: 'syntax-string' },
+  { tag: tags.special(tags.string), class: 'syntax-header' },
+  { tag: [tags.number, tags.bool, tags.null], class: 'syntax-number' },
+  { tag: tags.operator, class: 'syntax-operator' },
+  { tag: tags.separator, class: 'syntax-separator' },
+  { tag: tags.bracket, class: 'syntax-bracket' },
+  { tag: tags.comment, class: 'syntax-comment' },
+]);
 
 export default function Editor({ value, onChange, limit }: { value: string; onChange: (value: string) => void; limit: number }) {
   const parent = useRef<HTMLDivElement>(null);
@@ -19,9 +35,9 @@ export default function Editor({ value, onChange, limit }: { value: string; onCh
       state: EditorState.create({
         doc: state.current.value,
         extensions: [
-          lineNumbers(), drawSelection(), highlightActiveLine(), history(),
-          keymap.of([...defaultKeymap, ...historyKeymap]), cpp(), indentOnInput(), bracketMatching(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          lineNumbers(), drawSelection(), highlightActiveLine(), highlightActiveLineGutter(), history(),
+          keymap.of([...defaultKeymap, ...historyKeymap]), cpp(), indentUnit.of('    '), indentOnInput(), bracketMatching(),
+          syntaxHighlighting(cHighlighting),
           EditorView.contentAttributes.of({ 'aria-label': 'C code draft', 'aria-describedby': 'draft-status', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' }),
           EditorState.changeFilter.of(transaction => external.current || transaction.newDoc.length <= limit),
           EditorView.updateListener.of(update => {
