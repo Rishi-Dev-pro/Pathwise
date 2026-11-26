@@ -34,8 +34,10 @@ export function Explorer({ bookmarksOnly = false }: { bookmarksOnly?: boolean })
       (!bookmarksOnly || progress.questions[q.id]?.bookmarked)).length,
   }));
 
-  function change(key: string, value: string) {
-    const next = new URLSearchParams(params);
+  function change(key: string, update: string | ((current: string | null) => string)) {
+    // BrowserRouter updates the URL before React commits the new render.
+    const next = new URLSearchParams(window.location.search);
+    const value = typeof update === 'function' ? update(next.get(key)) : update;
     if (value && !(key === 'sort' && value === 'recommended')) next.set(key, value);
     else next.delete(key);
     if (key === 'unit') next.delete('topic');
@@ -50,7 +52,7 @@ export function Explorer({ bookmarksOnly = false }: { bookmarksOnly?: boolean })
       <div className="difficulty-filters" role="group" aria-label="Questions by difficulty">
         {difficultyCounts.map(({ value, count }) => <button key={value} type="button"
           className="button secondary" aria-pressed={level === value}
-          onClick={() => change('level', level === value ? '' : String(value))}>
+          onClick={() => change('level', current => current === String(value) ? '' : String(value))}>
           <LevelLabel level={value} /><span>{count}</span>
         </button>)}
       </div>
